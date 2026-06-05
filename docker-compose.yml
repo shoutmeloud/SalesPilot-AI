@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+  salespilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: salespilot-ai
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./salespilot.db:/app/backend/salespilot.db
+      - ./uploads:/app/uploads
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN:-}
+      - ZOOM_WEBHOOK_SECRET=${ZOOM_WEBHOOK_SECRET:-}
+      - DEBUG=${DEBUG:-false}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

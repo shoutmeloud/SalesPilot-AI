@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SalesPilot AI — Sales Performance Coach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0b0b0d;
+      --bg-2:    #111114;
+      --bg-3:    #18181d;
+      --bg-4:    #212128;
+      --bg-5:    #2a2a34;
+      --border:  rgba(255,255,255,0.06);
+      --border-2:rgba(255,255,255,0.10);
+
+      --orange:  #ff6b2b;
+      --orange-2:#e55a1c;
+      --green:   #22c55e;
+      --green-2: #16a34a;
+      --yellow:  #f59e0b;
+      --red:     #ef4444;
+      --blue:    #3b82f6;
+      --purple:  #8b5cf6;
+
+      --text:    #f4f4f6;
+      --text-2:  #9494a8;
+      --text-3:  #55556a;
+
+      --font:    'Barlow', sans-serif;
+      --font-cond: 'Barlow Condensed', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      --sidebar-w: 220px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --t: 140ms ease;
+    }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; font-size: 14px; }
+
+    /* subtle grid */
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(255,107,43,.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,107,43,.02) 1px, transparent 1px);
+      background-size: 48px 48px; pointer-events: none; z-index: 0;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w); min-width: var(--sidebar-w);
+      background: var(--bg-2); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 10; position: relative;
+    }
+    .sidebar-logo {
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-row { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--orange); display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-name { font-family: var(--font-cond); font-size: 18px; font-weight: 800; letter-spacing: -.2px; }
+    .logo-name span { color: var(--orange); }
+    .logo-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-3); margin-top: 3px; letter-spacing: .6px; }
+
+    /* Nav */
+    .nav { padding: 12px 8px; flex: 1; }
+    .nav-section-label {
+      font-family: var(--font-mono); font-size: 9px; color: var(--text-3);
+      letter-spacing: 1.2px; text-transform: uppercase;
+      padding: 8px 10px 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+      color: var(--text-2); font-size: 13.5px; font-weight: 500;
+      transition: all var(--t); margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--bg-3); color: var(--text); }
+    .nav-item.active { background: rgba(255,107,43,.12); color: var(--orange); }
+    .nav-item svg { flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; background: var(--orange); color: #fff;
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 1px 6px; border-radius: 99px; font-weight: 500;
+    }
+
+    /* Sidebar footer */
+    .sidebar-footer {
+      padding: 12px 10px; border-top: 1px solid var(--border);
+    }
+    .btn-seed {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px dashed var(--border-2); background: transparent;
+      color: var(--text-3); font-family: var(--font-mono); font-size: 11px;
+      cursor: pointer; transition: all var(--t);
+    }
+    .btn-seed:hover { border-color: var(--orange); color: var(--orange); background: rgba(255,107,43,.06); }
+
+    /* ── Main ────────────────────────────────────────────── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; z-index: 1; }
+
+    /* Page header */
+    .page-header {
+      padding: 18px 28px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17,17,20,.85); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .page-title { font-family: var(--font-cond); font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+    .page-sub { font-size: 12px; color: var(--text-3); margin-top: 1px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn-primary {
+      padding: 9px 18px; border-radius: 8px; border: none;
+      background: var(--orange); color: #fff; font-family: var(--font); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background var(--t); display: flex; align-items: center; gap: 6px;
+    }
+    .btn-primary:hover { background: var(--orange-2); }
+
+    .btn-ghost {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-2);
+      background: transparent; color: var(--text-2); font-size: 13px; cursor: pointer;
+      transition: all var(--t); display: flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost:hover { border-color: var(--text-2); color: var(--text); }
+
+    /* Content area */
+    .content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+    .content::-webkit-scrollbar { width: 5px; }
+    .content::-webkit-scrollbar-thumb { background: var(--bg-5); border-radius: 4px; }
+
+    /* ── KPI Cards ───────────────────────────────────────── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+
+    .kpi-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 20px;
+      position: relative; overflow: hidden;
+      transition: border-color var(--t);
+    }
+    .kpi-card:hover { border-color: var(--border-2); }
+    .kpi-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent, var(--orange));
+    }
+
+    .kpi-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 8px; }
+    .kpi-value { font-family: var(--font-cond); font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -1px; color: var(--text); }
+    .kpi-value small { font-size: 16px; color: var(--text-2); letter-spacing: 0; }
+    .kpi-change {
+      font-size: 11.5px; margin-top: 6px; display: flex; align-items: center; gap: 4px;
+    }
+    .kpi-change.up { color: var(--green); }
+    .kpi-change.down { color: var(--red); }
+    .kpi-change.neutral { color: var(--text-3); }
+
+    /* ── Grid Layouts ────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 1fr 320px; gap: 18px; margin-bottom: 18px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+    /* ── Panel ───────────────────────────────────────────── */
+    .panel {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-family: var(--font-cond); font-size: 14px; font-weight: 700; letter-spacing: .1px; text-transform: uppercase; color: var(--text-2); }
+    .panel-body { padding: 16px 18px; }
+
+    /* ── Chart: SVG Sparkline ────────────────────────────── */
+    .chart-wrap { padding: 16px 18px 12px; }
+    #trendChart { width: 100%; height: 160px; display: block; }
+
+    /* ── Leaderboard ─────────────────────────────────────── */
+    .lb-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .lb-item:last-child { border-bottom: none; }
+    .lb-rank { font-family: var(--font-cond); font-size: 18px; font-weight: 800; color: var(--text-3); width: 22px; text-align: center; flex-shrink: 0; }
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #b45309; }
+
+    .rep-avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-cond); font-size: 13px; font-weight: 700; color: #fff;
+    }
+    .lb-info { flex: 1; min-width: 0; }
+    .lb-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-calls { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 1px; }
+
+    .score-pill {
+      font-family: var(--font-cond); font-size: 15px; font-weight: 800;
+      padding: 3px 10px; border-radius: 99px; flex-shrink: 0;
+    }
+    .score-pill.A { background: rgba(34,197,94,.15); color: var(--green); }
+    .score-pill.B { background: rgba(59,130,246,.15); color: var(--blue); }
+    .score-pill.C { background: rgba(245,158,11,.15); color: var(--yellow); }
+    .score-pill.D { background: rgba(239,68,68,.15); color: var(--red); }
+
+    /* ── Score Bar ───────────────────────────────────────── */
+    .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .score-bar-track { flex: 1; height: 5px; background: var(--bg-5); border-radius: 4px; overflow: hidden; }
+    .score-bar-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+    .score-bar-fill.A { background: var(--green); }
+    .score-bar-fill.B { background: var(--blue); }
+    .score-bar-fill.C { background: var(--yellow); }
+    .score-bar-fill.D { background: var(--red); }
+
+    /* ── Calls Table ─────────────────────────────────────── */
+    .calls-view { display: none; }
+    .calls-view.active { display: block; }
+
+    .calls-toolbar {
+      display: flex; gap: 10px; margin-bottom: 16px; align-items: center;
+    }
+    .calls-search {
+      flex: 1; background: var(--bg-3); border: 1px solid var(--border-2);
+      border-radius: 8px; padding: 9px 14px; color: var(--text);
+      font-family: var(--font); font-size: 13px; outline: none;
+      transition: border-color var(--t);
+    }
+    .calls-search:focus { border-color: var(--orange); }
+    .calls-search::placeholder { color: var(--text-3); }
+
+    select.filter-select {
+      background: var(--bg-3); border: 1px solid var(--border-2);
+      border-radius: 8px; padding: 9px 12px; color: var(--text-2);
+      font-family: var(--font); font-size: 13px; outline: none; cursor: pointer;
+      transition: border-color var(--t);
+    }
+    select.filter-select:focus { border-color: var(--orange); }
+
+    .calls-table { width: 100%; border-collapse: collapse; }
+    .calls-table th {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-3); letter-spacing: .8px;
+      text-transform: uppercase; padding: 10px 14px; text-align: left;
+      border-bottom: 1px solid var(--border); background: var(--bg-2);
+      position: sticky; top: 0;
+    }
+    .calls-table td {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      font-size: 13px; vertical-align: middle;
+    }
+    .calls-table tr.call-row {
+      cursor: pointer; transition: background var(--t);
+    }
+    .calls-table tr.call-row:hover { background: var(--bg-3); }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+      padding: 3px 9px; border-radius: 99px; border: 1px solid;
+    }
+    .status-badge.complete  { color: var(--green);  border-color: rgba(34,197,94,.3);  background: rgba(34,197,94,.08); }
+    .status-badge.analyzing { color: var(--blue);   border-color: rgba(59,130,246,.3); background: rgba(59,130,246,.08); }
+    .status-badge.pending   { color: var(--yellow); border-color: rgba(245,158,11,.3); background: rgba(245,158,11,.08); }
+    .status-badge.error     { color: var(--red);    border-color: rgba(239,68,68,.3);  background: rgba(239,68,68,.08); }
+
+    .source-tag {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-3);
+      background: var(--bg-4); padding: 2px 7px; border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .outcome-tag {
+      font-size: 11px; font-weight: 600;
+    }
+    .outcome-tag.won          { color: var(--green); }
+    .outcome-tag.demo_booked  { color: var(--blue); }
+    .outcome-tag.proposal_sent{ color: var(--purple); }
+    .outcome-tag.follow_up    { color: var(--yellow); }
+    .outcome-tag.lost         { color: var(--red); }
+    .outcome-tag.no_decision  { color: var(--text-3); }
+
+    /* ── Scorecard View ──────────────────────────────────── */
+    .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+    .rep-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px;
+      transition: border-color var(--t); cursor: pointer;
+    }
+    .rep-card:hover { border-color: var(--border-2); }
+
+    .rep-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .rep-avatar-lg { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-cond); font-size: 16px; font-weight: 800; color: #fff; }
+    .rep-card-name { font-family: var(--font-cond); font-size: 17px; font-weight: 800; }
+    .rep-card-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+    .rep-score-big { font-family: var(--font-cond); font-size: 42px; font-weight: 900; line-height: 1; letter-spacing: -2px; margin-left: auto; }
+
+    .cat-bars { display: flex; flex-direction: column; gap: 8px; }
+    .cat-row { display: flex; align-items: center; gap: 8px; }
+    .cat-label { font-size: 11px; color: var(--text-2); width: 110px; flex-shrink: 0; font-weight: 500; }
+    .cat-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); width: 26px; text-align: right; flex-shrink: 0; }
+
+    /* ── Upload Panel ────────────────────────────────────── */
+    .upload-panel {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px;
+    }
+    .upload-title { font-family: var(--font-cond); font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .2px; margin-bottom: 16px; }
+    .upload-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+    .upload-tab {
+      padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border-2);
+      background: transparent; color: var(--text-3); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all var(--t);
+    }
+    .upload-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+    .drop-zone {
+      border: 2px dashed var(--border-2); border-radius: var(--radius);
+      padding: 36px 24px; text-align: center; cursor: pointer;
+      transition: all var(--t); position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--orange); background: rgba(255,107,43,.04); }
+    .drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .drop-icon { font-size: 32px; margin-bottom: 8px; }
+    .drop-text { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .drop-sub { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); letter-spacing: .6px; text-transform: uppercase; }
+    .form-input {
+      background: var(--bg-3); border: 1px solid var(--border-2);
+      border-radius: 7px; padding: 9px 12px; color: var(--text);
+      font-family: var(--font); font-size: 13px; outline: none;
+      transition: border-color var(--t);
+    }
+    .form-input:focus { border-color: var(--orange); }
+    .form-textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+
+    /* ── Modal ───────────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+      z-index: 999; align-items: flex-start; justify-content: center;
+      padding: 40px 20px; overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-2); border: 1px solid var(--border-2);
+      border-radius: 18px; width: 820px; max-width: 100%;
+      animation: fadeUp .2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between;
+    }
+    .modal-title { font-family: var(--font-cond); font-size: 20px; font-weight: 800; }
+    .modal-sub { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 8px;
+      border: 1px solid var(--border-2); background: transparent;
+      color: var(--text-3); cursor: pointer; font-size: 18px; display: flex;
+      align-items: center; justify-content: center; transition: all var(--t);
+    }
+    .modal-close:hover { border-color: var(--red); color: var(--red); background: rgba(239,68,68,.1); }
+
+    .modal-body { padding: 20px 24px; }
+
+    /* Score ring */
+    .score-section {
+      display: grid; grid-template-columns: auto 1fr; gap: 24px; margin-bottom: 24px;
+      background: var(--bg-3); border-radius: var(--radius); padding: 20px;
+    }
+    .score-ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .ring-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); letter-spacing: .8px; text-transform: uppercase; }
+
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: center; }
+    .cat-item { display: flex; flex-direction: column; gap: 5px; }
+    .cat-name { font-size: 11px; font-weight: 600; color: var(--text-2); }
+    .cat-score-row { display: flex; align-items: center; gap: 8px; }
+    .cat-number { font-family: var(--font-cond); font-size: 18px; font-weight: 800; width: 28px; }
+
+    /* Tabs in modal */
+    .modal-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+    .modal-tab {
+      padding: 8px 16px; border-radius: 7px 7px 0 0; border: 1px solid transparent;
+      background: transparent; color: var(--text-3); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all var(--t); margin-bottom: -1px;
+    }
+    .modal-tab.active { background: var(--bg-2); border-color: var(--border); border-bottom-color: var(--bg-2); color: var(--text); }
+    .modal-tab-content { display: none; }
+    .modal-tab-content.active { display: block; }
+
+    /* Objections */
+    .objection-card {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+      border-left: 3px solid var(--orange);
+    }
+    .objection-text { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .objection-meta { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .effectiveness-tag { font-family: var(--font-mono); font-size: 10px; padding: 2px 8px; border-radius: 4px; }
+    .effectiveness-tag.good    { background: rgba(34,197,94,.15); color: var(--green); }
+    .effectiveness-tag.poor    { background: rgba(245,158,11,.15); color: var(--yellow); }
+    .effectiveness-tag.missed  { background: rgba(239,68,68,.15); color: var(--red); }
+    .objection-suggest { font-size: 12px; color: var(--text-2); font-style: italic; padding: 8px 12px; background: var(--bg-4); border-radius: 6px; }
+
+    /* Coaching tips */
+    .coaching-card {
+      background: rgba(255,107,43,.06); border: 1px solid rgba(255,107,43,.2);
+      border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+    }
+    .coaching-num { font-family: var(--font-cond); font-size: 28px; font-weight: 900; color: var(--orange); float: left; margin-right: 10px; line-height: 1; }
+    .coaching-text { font-size: 13px; line-height: 1.6; color: var(--text-2); }
+
+    /* Transcript */
+    .transcript-box {
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; font-family: var(--font-mono);
+      font-size: 12px; line-height: 1.7; color: var(--text-2); max-height: 320px;
+      overflow-y: auto; white-space: pre-wrap;
+    }
+
+    /* Strengths */
+    .strength-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; background: rgba(34,197,94,.05);
+      border: 1px solid rgba(34,197,94,.15); border-radius: 8px; margin-bottom: 8px;
+    }
+    .strength-icon { color: var(--green); font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .strength-text { font-size: 13px; color: var(--text-2); }
+
+    /* Modal footer */
+    .modal-footer {
+      padding: 14px 24px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .btn-slack {
+      padding: 9px 18px; border-radius: 8px; border: none;
+      background: #4A154B; color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background var(--t);
+    }
+    .btn-slack:hover { background: #611f64; }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    .toasts { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 11px 16px; border-radius: 9px; font-family: var(--font-mono); font-size: 12px;
+      display: flex; align-items: center; gap: 9px; min-width: 260px;
+      border: 1px solid; animation: slideIn .2s ease;
+    }
+    @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+    .toast.success { background: rgba(34,197,94,.1);  border-color: var(--green);  color: var(--green); }
+    .toast.error   { background: rgba(239,68,68,.1);  border-color: var(--red);    color: var(--red); }
+    .toast.info    { background: rgba(59,130,246,.1); border-color: var(--blue);   color: var(--blue); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-5); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">Sales<span>Pilot</span></div>
+        <div class="logo-sub">AI COACHING PLATFORM</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section-label">Analytics</div>
+    <div class="nav-item active" onclick="switchView('dashboard', this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="switchView('calls', this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      Calls
+      <span class="nav-badge" id="callsBadge">0</span>
+    </div>
+    <div class="nav-item" onclick="switchView('scorecards', this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Scorecards
+    </div>
+
+    <div class="nav-section-label" style="margin-top:8px">Input</div>
+    <div class="nav-item" onclick="switchView('upload', this)">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Upload Call
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-seed" onclick="seedDemo()">⚡ Load Demo Data</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Dashboard View -->
+  <div id="view-dashboard">
+    <div class="page-header">
+      <div><div class="page-title">Performance Dashboard</div><div class="page-sub" id="dashSubtitle">Loading team data...</div></div>
+      <div class="header-actions">
+        <button class="btn-ghost" onclick="loadAll()">↺ Refresh</button>
+        <button class="btn-primary" onclick="switchView('upload', document.querySelector('.nav-item:nth-child(5)'))">+ Analyze Call</button>
+      </div>
+    </div>
+    <div class="content">
+      <!-- KPI Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--accent:var(--orange)">
+          <div class="kpi-label">Total Calls</div>
+          <div class="kpi-value" id="kpiCalls">—</div>
+          <div class="kpi-change neutral" id="kpiCallsSub">all time</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--green)">
+          <div class="kpi-label">Avg Score</div>
+          <div class="kpi-value" id="kpiAvg">—<small>/100</small></div>
+          <div class="kpi-change" id="kpiAvgSub"></div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--blue)">
+          <div class="kpi-label">Active Reps</div>
+          <div class="kpi-value" id="kpiReps">—</div>
+          <div class="kpi-change neutral">with analyzed calls</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--purple)">
+          <div class="kpi-label">Excellent Calls</div>
+          <div class="kpi-value" id="kpiExcellent">—</div>
+          <div class="kpi-change neutral">scored 80+</div>
+        </div>
+      </div>
+
+      <!-- Trend + Leaderboard -->
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Weekly Score Trend</span>
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-3)">TEAM AVG</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="trendChart" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">🏆 Leaderboard</span></div>
+          <div class="panel-body" id="leaderboardList">
+            <div style="color:var(--text-3);font-size:12px;text-align:center;padding:20px">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Calls -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Recent Calls</span>
+          <button class="btn-ghost" style="font-size:12px;padding:5px 12px" onclick="switchView('calls', null)">View All</button>
+        </div>
+        <table class="calls-table" id="recentCallsTable">
+          <thead>
+            <tr>
+              <th>Rep</th><th>Prospect</th><th>Score</th><th>Outcome</th><th>Date</th><th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="recentCallsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calls View -->
+  <div id="view-calls" style="display:none;flex-direction:column;height:100%">
+    <div class="page-header">
+      <div><div class="page-title">Call Library</div><div class="page-sub">All analyzed calls with full AI scoring</div></div>
+      <div class="header-actions">
+        <button class="btn-primary" onclick="switchView('upload', null)">+ Analyze Call</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="calls-toolbar">
+        <input type="text" class="calls-search" id="callsSearch" placeholder="Search by rep or prospect..." oninput="filterCalls()"/>
+        <select class="filter-select" id="filterStatus" onchange="filterCalls()">
+          <option value="">All Statuses</option>
+          <option value="complete">Complete</option>
+          <option value="analyzing">Analyzing</option>
+          <option value="pending">Pending</option>
+          <option value="error">Error</option>
+        </select>
+        <select class="filter-select" id="filterGrade" onchange="filterCalls()">
+          <option value="">All Grades</option>
+          <option value="A">A (80+)</option>
+          <option value="B">B (70-79)</option>
+          <option value="C">C (55-69)</option>
+          <option value="D">D (under 55)</option>
+        </select>
+      </div>
+      <div class="panel" style="overflow:visible">
+        <table class="calls-table" id="allCallsTable">
+          <thead>
+            <tr><th>Rep</th><th>Prospect</th><th>Score</th><th>Grade</th><th>Outcome</th><th>Date</th><th>Duration</th><th>Source</th><th>Status</th></tr>
+          </thead>
+          <tbody id="allCallsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scorecards View -->
+  <div id="view-scorecards" style="display:none;flex-direction:column;height:100%">
+    <div class="page-header">
+      <div><div class="page-title">Rep Scorecards</div><div class="page-sub">Individual performance breakdown by coaching category</div></div>
+    </div>
+    <div class="content">
+      <div class="scorecard-grid" id="scorecardGrid">
+        <div style="color:var(--text-3);font-size:13px;text-align:center;padding:40px">Loading scorecards...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload View -->
+  <div id="view-upload" style="display:none;flex-direction:column;height:100%">
+    <div class="page-header">
+      <div><div class="page-title">Analyze a Call</div><div class="page-sub">Upload audio or paste a transcript to get instant AI coaching</div></div>
+    </div>
+    <div class="content">
+      <div class="upload-panel">
+        <div class="upload-title">Submission Method</div>
+        <div class="upload-tabs">
+          <button class="upload-tab active" onclick="setUploadTab('audio', this)">🎙 Audio File</button>
+          <button class="upload-tab" onclick="setUploadTab('transcript', this)">📝 Transcript</button>
+        </div>
+
+        <!-- Audio Upload -->
+        <div id="audioUploadPanel">
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="audioFile" accept=".mp3,.mp4,.m4a,.wav,.webm" onchange="handleAudioSelect(event)"/>
+            <div class="drop-icon">🎙</div>
+            <div class="drop-text" id="dropText">Drop audio file here or click to browse</div>
+            <div class="drop-sub">MP3, MP4, M4A, WAV, WEBM · Max 25 MB · Transcribed by Whisper AI</div>
+          </div>
+        </div>
+
+        <!-- Transcript -->
+        <div id="transcriptPanel" style="display:none">
+          <textarea class="form-input form-textarea" id="transcriptText" placeholder="Paste the full call transcript here...&#10;&#10;[Rep]: Good morning, thanks for making time...&#10;[Prospect]: Of course, I've been looking forward..."></textarea>
+        </div>
+
+        <!-- Form Fields -->
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label">Sales Rep Name *</label>
+            <input class="form-input" id="fieldRep" type="text" placeholder="e.g. Alex Chen"/>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Prospect / Company</label>
+            <input class="form-input" id="fieldProspect" type="text" placeholder="e.g. Acme Corp"/>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Call Date</label>
+            <input class="form-input" id="fieldDate" type="date"/>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Duration (minutes)</label>
+            <input class="form-input" id="fieldDuration" type="number" placeholder="e.g. 32"/>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <button class="btn-primary" id="submitBtn" onclick="submitCall()" style="flex:1">
+            🚀 Analyze Call
+          </button>
+          <button class="btn-ghost" onclick="resetUploadForm()">Clear</button>
+        </div>
+      </div>
+
+      <!-- Zoom / Fathom / GHL info -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">🔌 Webhook Integrations</span></div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div style="background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+              <div style="font-family:var(--font-cond);font-weight:800;margin-bottom:6px">📹 Zoom</div>
+              <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">Automatically ingest recordings when a meeting ends.</div>
+              <div class="source-tag">POST /api/webhooks/zoom</div>
+            </div>
+            <div style="background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+              <div style="font-family:var(--font-cond);font-weight:800;margin-bottom:6px">🎯 Fathom</div>
+              <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">Receive pre-built transcripts from Fathom's AI notetaker.</div>
+              <div class="source-tag">POST /api/webhooks/fathom</div>
+            </div>
+            <div style="background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+              <div style="font-family:var(--font-cond);font-weight:800;margin-bottom:6px">⚡ GoHighLevel</div>
+              <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">Ingest recordings from GHL dialer calls automatically.</div>
+              <div class="source-tag">POST /api/webhooks/ghl</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Call Detail Modal ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="callModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">Call Analysis</div>
+        <div class="modal-sub" id="modalSub">Loading details...</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Score Overview -->
+      <div class="score-section" id="scoreSection"></div>
+
+      <!-- Tabs -->
+      <div class="modal-tabs">
+        <button class="modal-tab active" onclick="switchModalTab('coaching', this)">💡 Coaching</button>
+        <button class="modal-tab" onclick="switchModalTab('objections', this)">🛡 Objections</button>
+        <button class="modal-tab" onclick="switchModalTab('closing', this)">🎯 Closing</button>
+        <button class="modal-tab" onclick="switchModalTab('transcript', this)">📄 Transcript</button>
+      </div>
+
+      <div class="modal-tab-content active" id="tab-coaching"></div>
+      <div class="modal-tab-content" id="tab-objections"></div>
+      <div class="modal-tab-content" id="tab-closing"></div>
+      <div class="modal-tab-content" id="tab-transcript"></div>
+    </div>
+    <div class="modal-footer">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)" id="modalMeta">—</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-slack" id="slackBtn" onclick="sendSlack()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.687 8.834a2.528 2.528 0 0 1-2.521 2.521 2.527 2.527 0 0 1-2.521-2.521V2.522A2.527 2.527 0 0 1 15.166 0a2.528 2.528 0 0 1 2.521 2.522v6.312zM15.166 18.956a2.528 2.528 0 0 1 2.521 2.522A2.528 2.528 0 0 1 15.166 24a2.527 2.527 0 0 1-2.521-2.522v-2.522h2.521zM15.166 17.688a2.527 2.527 0 0 1-2.521-2.523 2.526 2.526 0 0 1 2.521-2.52h6.312A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.312z"/></svg>
+          Send to Slack
+        </button>
+        <button class="btn-primary" id="reanalyzeBtn" onclick="reanalyze()">Re-analyze</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toasts ─────────────────────────────────────────────────────── -->
+<div class="toasts" id="toasts"></div>
+
+<script>
+const API = window.location.origin;
+let allCalls = [];
+let activeCall = null;
+let currentView = 'dashboard';
+
+// ── Init ──────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('fieldDate').value = new Date().toISOString().split('T')[0];
+  loadAll();
+  setupDrop();
+});
+
+async function loadAll() {
+  await Promise.allSettled([loadDashboard(), loadCalls(), loadLeaderboard(), loadScorecards()]);
+}
+
+// ── View Switching ────────────────────────────────────────────────
+function switchView(view, navEl) {
+  currentView = view;
+  ['dashboard','calls','scorecards','upload'].forEach(v => {
+    const el = document.getElementById('view-' + v);
+    el.style.display = (v === view) ? 'flex' : 'none';
+    if (v === view) el.style.flexDirection = 'column';
+  });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const r = await fetch(`${API}/api/dashboard/stats`);
+    if (!r.ok) return;
+    const data = await r.json();
+    const ov = data.overview || {};
+    document.getElementById('kpiCalls').textContent     = ov.total_calls || 0;
+    document.getElementById('kpiAvg').innerHTML         = `${Math.round(ov.avg_score || 0)}<small>/100</small>`;
+    document.getElementById('kpiReps').textContent      = ov.active_reps || 0;
+    document.getElementById('kpiExcellent').textContent = ov.excellent_calls || 0;
+    const avg = Math.round(ov.avg_score || 0);
+    const avgEl = document.getElementById('kpiAvgSub');
+    avgEl.textContent = avg >= 75 ? '▲ Above target' : avg >= 60 ? '→ On track' : '▼ Below target';
+    avgEl.className = 'kpi-change ' + (avg >= 75 ? 'up' : avg >= 60 ? 'neutral' : 'down');
+    if (data.top_rep) {
+      document.getElementById('dashSubtitle').textContent =
+        `Top performer: ${data.top_rep.rep_name} (${Math.round(data.top_rep.avg_score)}/100 avg)`;
+    }
+    drawTrendChart(data.weekly_trend || []);
+  } catch(e) { console.warn('Dashboard load failed:', e); }
+}
+
+function drawTrendChart(weeks) {
+  const svg = document.getElementById('trendChart');
+  svg.innerHTML = '';
+  if (!weeks.length) { svg.innerHTML = '<text x="300" y="80" text-anchor="middle" fill="#55556a" font-size="12" font-family="IBM Plex Mono">No data yet — load demo data to see the trend</text>'; return; }
+  const data = [...weeks].reverse();
+  const W = 600, H = 160, PAD = { t: 10, r: 20, b: 30, l: 36 };
+  const cw = W - PAD.l - PAD.r, ch = H - PAD.t - PAD.b;
+  const scores = data.map(d => d.avg_score || 0);
+  const minS = Math.max(0, Math.min(...scores) - 10);
+  const maxS = Math.min(100, Math.max(...scores) + 10);
+  const xs = i => PAD.l + (i / (data.length - 1 || 1)) * cw;
+  const ys = s => PAD.t + ch - ((s - minS) / (maxS - minS || 1)) * ch;
+  // Grid lines
+  [0.25, 0.5, 0.75, 1].forEach(t => {
+    const y = PAD.t + ch * (1 - t);
+    const val = Math.round(minS + (maxS - minS) * t);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', PAD.l); line.setAttribute('x2', PAD.l + cw);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    line.setAttribute('stroke', 'rgba(255,255,255,0.05)'); line.setAttribute('stroke-width', '1');
+    svg.appendChild(line);
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', PAD.l - 6); txt.setAttribute('y', y + 4);
+    txt.setAttribute('text-anchor', 'end'); txt.setAttribute('fill', '#55556a');
+    txt.setAttribute('font-size', '9'); txt.setAttribute('font-family', 'IBM Plex Mono');
+    txt.textContent = val; svg.appendChild(txt);
+  });
+  // Area fill
+  const pts = data.map((d, i) => `${xs(i)},${ys(d.avg_score || 0)}`).join(' ');
+  const areaPath = `M ${xs(0)},${PAD.t + ch} L ${data.map((d,i) => `${xs(i)},${ys(d.avg_score||0)}`).join(' L ')} L ${xs(data.length-1)},${PAD.t+ch} Z`;
+  const area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  area.setAttribute('d', areaPath); area.setAttribute('fill', 'rgba(255,107,43,0.08)');
+  svg.appendChild(area);
+  // Line
+  const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  polyline.setAttribute('points', pts); polyline.setAttribute('fill', 'none');
+  polyline.setAttribute('stroke', '#ff6b2b'); polyline.setAttribute('stroke-width', '2.5');
+  polyline.setAttribute('stroke-linejoin', 'round'); polyline.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(polyline);
+  // Dots + labels
+  data.forEach((d, i) => {
+    const score = d.avg_score || 0;
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', xs(i)); circle.setAttribute('cy', ys(score));
+    circle.setAttribute('r', '4'); circle.setAttribute('fill', '#ff6b2b');
+    circle.setAttribute('stroke', '#0b0b0d'); circle.setAttribute('stroke-width', '2');
+    svg.appendChild(circle);
+    // Week label
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', xs(i)); label.setAttribute('y', H - 6);
+    label.setAttribute('text-anchor', 'middle'); label.setAttribute('fill', '#55556a');
+    label.setAttribute('font-size', '9'); label.setAttribute('font-family', 'IBM Plex Mono');
+    label.textContent = `W${(d.week||'').split('-')[1]||i+1}`; svg.appendChild(label);
+  });
+}
+
+// ── Leaderboard ───────────────────────────────────────────────────
+async function loadLeaderboard() {
+  try {
+    const r = await fetch(`${API}/api/dashboard/leaderboard`);
+    if (!r.ok) return;
+    const data = await r.json();
+    const ranks = ['🥇', '🥈', '🥉'];
+    const rankClasses = ['gold', 'silver', 'bronze'];
+    document.getElementById('leaderboardList').innerHTML =
+      (data.leaderboard || []).slice(0, 6).map((rep, i) => {
+        const avg = Math.round(rep.avg_score || 0);
+        const gradeClass = avg >= 80 ? 'A' : avg >= 70 ? 'B' : avg >= 55 ? 'C' : 'D';
+        const initials = rep.name.split(' ').map(w => w[0]).join('').substring(0, 2);
+        return `
+          <div class="lb-item">
+            <div class="lb-rank ${rankClasses[i] || ''}">${ranks[i] || i + 1}</div>
+            <div class="rep-avatar" style="background:${rep.avatar_color || '#6366f1'}">${initials}</div>
+            <div class="lb-info">
+              <div class="lb-name">${rep.name}</div>
+              <div class="lb-calls">${rep.total_calls || 0} calls</div>
+            </div>
+            <div class="score-pill ${gradeClass}">${avg}</div>
+          </div>`;
+      }).join('') || '<div style="color:var(--text-3);font-size:12px;padding:12px 0;text-align:center">No data yet</div>';
+  } catch(e) {}
+}
+
+// ── Calls ─────────────────────────────────────────────────────────
+async function loadCalls() {
+  try {
+    const r = await fetch(`${API}/api/calls?limit=100`);
+    if (!r.ok) return;
+    const data = await r.json();
+    allCalls = data.calls || [];
+    document.getElementById('callsBadge').textContent = allCalls.filter(c => c.status === 'complete').length;
+    renderRecentCalls(allCalls.filter(c => c.status === 'complete').slice(0, 6));
+    renderAllCalls(allCalls);
+  } catch(e) {}
+}
+
+function gradeClass(grade) {
+  if (!grade) return '';
+  if (grade.startsWith('A')) return 'A';
+  if (grade.startsWith('B')) return 'B';
+  if (grade.startsWith('C')) return 'C';
+  return 'D';
+}
+
+function outcomeLabel(outcome) {
+  const map = { won: '✅ Won', demo_booked: '📅 Demo Booked', proposal_sent: '📨 Proposal Sent', follow_up: '🔄 Follow Up', no_decision: '⏸ No Decision', lost: '❌ Lost' };
+  return map[outcome] || outcome || '—';
+}
+
+function outcomeClass(outcome) {
+  return outcome?.replace(' ', '_') || '';
+}
+
+function fmtDuration(s) {
+  if (!s) return '—';
+  const m = Math.floor(s / 60); const sec = s % 60;
+  return `${m}m ${sec}s`;
+}
+
+function renderRecentCalls(calls) {
+  document.getElementById('recentCallsBody').innerHTML = calls.map(c => {
+    const gc = gradeClass(c.grade);
+    const analysis = c.analysis || {};
+    const outcome = analysis.closing_analysis?.call_outcome || '';
+    return `<tr class="call-row" onclick="openCall('${c.id}')">
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="rep-avatar" style="background:${getRepColor(c.rep_name)};width:26px;height:26px;font-size:10px">
+          ${c.rep_name.split(' ').map(w => w[0]).join('').substring(0,2)}
+        </div>
+        ${c.rep_name}
+      </div></td>
+      <td>${c.prospect_name || '—'}</td>
+      <td><div class="score-pill ${gc}" style="font-size:12px;padding:2px 8px">${c.overall_score || '—'}</div></td>
+      <td><span class="outcome-tag ${outcomeClass(outcome)}">${outcomeLabel(outcome)}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)">${c.call_date || '—'}</td>
+      <td><span class="source-tag">${c.source || 'upload'}</span></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:32px;font-family:var(--font-mono);font-size:12px">No calls yet — load demo data or upload a call.</td></tr>`;
+}
+
+function renderAllCalls(calls) {
+  document.getElementById('allCallsBody').innerHTML = calls.map(c => {
+    const gc = gradeClass(c.grade);
+    const analysis = c.analysis || {};
+    const outcome = analysis.closing_analysis?.call_outcome || '';
+    return `<tr class="call-row" onclick="${c.status === 'complete' ? `openCall('${c.id}')` : ''}">
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="rep-avatar" style="background:${getRepColor(c.rep_name)};width:26px;height:26px;font-size:10px">
+          ${c.rep_name.split(' ').map(w=>w[0]).join('').substring(0,2)}
+        </div>${c.rep_name}
+      </div></td>
+      <td>${c.prospect_name || '—'}</td>
+      <td>${c.overall_score ? `<div class="score-pill ${gc}" style="font-size:12px;padding:2px 8px">${c.overall_score}</div>` : '—'}</td>
+      <td><span style="font-family:var(--font-cond);font-weight:800;color:var(--${gc==='A'?'green':gc==='B'?'blue':gc==='C'?'yellow':'red'})">${c.grade || '—'}</span></td>
+      <td><span class="outcome-tag ${outcomeClass(outcome)}">${outcomeLabel(outcome)}</span></td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)">${c.call_date || '—'}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)">${fmtDuration(c.duration_seconds)}</td>
+      <td><span class="source-tag">${c.source || 'upload'}</span></td>
+      <td><span class="status-badge ${c.status}">${c.status}</span></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-3);padding:32px;font-family:var(--font-mono);font-size:12px">No calls found.</td></tr>`;
+}
+
+function filterCalls() {
+  const search = document.getElementById('callsSearch').value.toLowerCase();
+  const status = document.getElementById('filterStatus').value;
+  const grade  = document.getElementById('filterGrade').value;
+  const filtered = allCalls.filter(c => {
+    const matchSearch = !search || c.rep_name.toLowerCase().includes(search) || (c.prospect_name||'').toLowerCase().includes(search);
+    const matchStatus = !status || c.status === status;
+    const matchGrade  = !grade  || gradeClass(c.grade) === grade;
+    return matchSearch && matchStatus && matchGrade;
+  });
+  renderAllCalls(filtered);
+}
+
+// ── Scorecards ────────────────────────────────────────────────────
+async function loadScorecards() {
+  try {
+    const r = await fetch(`${API}/api/dashboard/leaderboard`);
+    if (!r.ok) return;
+    const data = await r.json();
+    const reps = data.leaderboard || [];
+    document.getElementById('scorecardGrid').innerHTML = reps.map(rep => {
+      const avg = Math.round(rep.avg_score || 0);
+      const gc  = gradeClass(avg >= 80 ? 'A' : avg >= 70 ? 'B' : avg >= 55 ? 'C' : 'D');
+      const initials = rep.name.split(' ').map(w => w[0]).join('').substring(0, 2);
+      const color = rep.avatar_color || '#6366f1';
+      return `
+        <div class="rep-card" onclick="loadRepScorecard('${rep.id}', '${rep.name}')">
+          <div class="rep-card-header">
+            <div class="rep-avatar-lg" style="background:${color}">${initials}</div>
+            <div>
+              <div class="rep-card-name">${rep.name}</div>
+              <div class="rep-card-meta">${rep.total_calls || 0} calls · ${rep.excellent_calls || 0} excellent</div>
+            </div>
+            <div class="rep-score-big" style="color:${gc==='A'?'var(--green)':gc==='B'?'var(--blue)':gc==='C'?'var(--yellow)':'var(--red)'}">${avg}</div>
+          </div>
+          <div class="cat-bars" id="catBars-${rep.id}">
+            <div style="color:var(--text-3);font-size:11px;font-family:var(--font-mono)">Click to load breakdown →</div>
+          </div>
+        </div>`;
+    }).join('') || '<div style="color:var(--text-3);font-size:13px;text-align:center;padding:40px">No rep data yet.</div>';
+  } catch(e) {}
+}
+
+async function loadRepScorecard(repId, repName) {
+  try {
+    const r = await fetch(`${API}/api/reps/${repId}/scorecard`);
+    const data = await r.json();
+    const cats = data.category_averages || {};
+    const container = document.getElementById(`catBars-${repId}`);
+    if (!container) return;
+    const catNames = { opening: 'Opening', discovery: 'Discovery', pitch: 'Pitch', objection_handling: 'Objections', closing: 'Closing' };
+    container.innerHTML = Object.entries(catNames).map(([key, label]) => {
+      const score = cats[key] || 0;
+      const gc = score >= 8 ? 'A' : score >= 6.5 ? 'B' : score >= 5 ? 'C' : 'D';
+      return `
+        <div class="cat-row">
+          <div class="cat-label">${label}</div>
+          <div class="score-bar-track"><div class="score-bar-fill ${gc}" style="width:${score*10}%"></div></div>
+          <div class="cat-val">${score.toFixed(1)}</div>
+        </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+// ── Call Modal ────────────────────────────────────────────────────
+async function openCall(callId) {
+  try {
+    const r = await fetch(`${API}/api/calls/${callId}`);
+    if (!r.ok) return;
+    const call = await r.json();
+    activeCall = call;
+    renderModal(call);
+    document.getElementById('callModal').classList.add('open');
+    document.querySelector('[onclick*="coaching"]')?.click();
+  } catch(e) { toast('Failed to load call details', 'error'); }
+}
+
+function renderModal(call) {
+  const analysis = call.analysis || {};
+  const cats = analysis.categories || {};
+  const gc = gradeClass(call.grade);
+  const gradeColor = gc==='A'?'var(--green)':gc==='B'?'var(--blue)':gc==='C'?'var(--yellow)':'var(--red)';
+
+  document.getElementById('modalTitle').textContent = `${call.rep_name} — ${call.prospect_name || 'Unknown Prospect'}`;
+  document.getElementById('modalSub').textContent   = `${call.call_date} · ${fmtDuration(call.duration_seconds)} · Source: ${call.source}`;
+  document.getElementById('modalMeta').textContent  = `Call ID: ${call.id.substring(0, 8)} · Talk ratio: Rep ${analysis.talk_ratio?.rep_percent || '?'}% / Prospect ${analysis.talk_ratio?.prospect_percent || '?'}%`;
+
+  // Score ring (SVG)
+  const score = call.overall_score || 0;
+  const circ = 2 * Math.PI * 36;
+  const dash = (score / 100) * circ;
+  document.getElementById('scoreSection').innerHTML = `
+    <div class="score-ring-wrap">
+      <svg width="96" height="96" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="36" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+        <circle cx="48" cy="48" r="36" fill="none" stroke="${gradeColor}" stroke-width="8"
+          stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${circ * 0.25}"
+          stroke-linecap="round" transform="rotate(-90 48 48)" style="transition:stroke-dasharray .8s ease"/>
+        <text x="48" y="44" text-anchor="middle" fill="${gradeColor}" font-family="Barlow Condensed" font-size="22" font-weight="900">${score}</text>
+        <text x="48" y="60" text-anchor="middle" fill="rgba(255,255,255,0.4)" font-family="Barlow Condensed" font-size="14" font-weight="700">${call.grade || '—'}</text>
+      </svg>
+      <div class="ring-label">Score</div>
+    </div>
+    <div class="cat-grid">
+      ${Object.entries({opening:'Opening',discovery:'Discovery',pitch:'Pitch',objection_handling:'Objections',closing:'Closing'}).map(([k, label]) => {
+        const s = cats[k]?.score || 0;
+        const c = s >= 8 ? 'A' : s >= 6.5 ? 'B' : s >= 5 ? 'C' : 'D';
+        return `<div class="cat-item">
+          <div class="cat-name">${label}</div>
+          <div class="cat-score-row">
+            <div class="cat-number" style="color:${c==='A'?'var(--green)':c==='B'?'var(--blue)':c==='C'?'var(--yellow)':'var(--red)'}">${s}</div>
+            <div class="score-bar-track" style="flex:1"><div class="score-bar-fill ${c}" style="width:${s*10}%"></div></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // Tab: Coaching
+  const priorities = analysis.coaching_priorities || [];
+  const strengths  = analysis.strengths || [];
+  document.getElementById('tab-coaching').innerHTML = `
+    <h4 style="font-family:var(--font-cond);font-size:13px;text-transform:uppercase;color:var(--text-3);letter-spacing:.8px;margin-bottom:12px">Coaching Priorities</h4>
+    ${priorities.map((p, i) => `
+      <div class="coaching-card">
+        <div class="coaching-num">${i + 1}</div>
+        <div class="coaching-text">${p}</div>
+      </div>`).join('')}
+    <h4 style="font-family:var(--font-cond);font-size:13px;text-transform:uppercase;color:var(--text-3);letter-spacing:.8px;margin:18px 0 12px">✅ Strengths</h4>
+    ${strengths.map(s => `<div class="strength-item"><div class="strength-icon">✓</div><div class="strength-text">${s}</div></div>`).join('')}
+    ${analysis.one_line_summary ? `<div style="margin-top:14px;padding:12px 16px;background:var(--bg-3);border-radius:var(--radius);font-size:13px;color:var(--text-2);font-style:italic;border-left:3px solid var(--orange)">"${analysis.one_line_summary}"</div>` : ''}`;
+
+  // Tab: Objections
+  const objections = analysis.objections || [];
+  document.getElementById('tab-objections').innerHTML = objections.length
+    ? objections.map(o => `
+        <div class="objection-card">
+          <div class="objection-text">"${o.objection}"</div>
+          <div class="objection-meta">
+            <span class="effectiveness-tag ${o.effectiveness}">${o.effectiveness?.toUpperCase()}</span>
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-3)">Handling: ${o.handling_score}/10</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-3);margin-bottom:6px">Rep said: "${o.rep_response}"</div>
+          <div class="objection-suggest">💡 Suggested: "${o.suggested_response}"</div>
+        </div>`).join('')
+    : '<div style="color:var(--text-3);font-size:13px;padding:20px 0">No objections detected in this call.</div>';
+
+  // Tab: Closing
+  const closing = analysis.closing_analysis || {};
+  document.getElementById('tab-closing').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px">
+      ${[
+        ['Attempted Close', closing.attempted_close ? '✅ Yes' : '❌ No'],
+        ['Close Type',      closing.close_type?.replace('_', ' ')?.replace(/\b\w/g, l => l.toUpperCase()) || '—'],
+        ['Next Steps Set',  closing.next_steps_set ? '✅ Yes' : '❌ No'],
+        ['Call Outcome',    outcomeLabel(closing.call_outcome)],
+      ].map(([k, v]) => `
+        <div style="background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius);padding:12px">
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3);margin-bottom:4px">${k}</div>
+          <div style="font-size:14px;font-weight:600">${v}</div>
+        </div>`).join('')}
+    </div>
+    ${closing.next_steps_detail ? `<div style="padding:12px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:var(--radius);font-size:13px;color:var(--text-2)"><strong style="color:var(--blue)">Next Steps:</strong> ${closing.next_steps_detail}</div>` : ''}
+    ${closing.effectiveness_notes ? `<div style="margin-top:12px;padding:12px;background:var(--bg-3);border-radius:var(--radius);font-size:13px;color:var(--text-2);font-style:italic">${closing.effectiveness_notes}</div>` : ''}`;
+
+  // Tab: Transcript
+  document.getElementById('tab-transcript').innerHTML = call.transcript
+    ? `<div class="transcript-box">${escHTML(call.transcript)}</div>`
+    : '<div style="color:var(--text-3);font-size:13px;padding:20px 0">Transcript not available.</div>';
+}
+
+function closeModal() {
+  document.getElementById('callModal').classList.remove('open');
+  activeCall = null;
+}
+
+function switchModalTab(tab, btn) {
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.modal-tab-content').forEach(t => t.classList.remove('active'));
+  btn?.classList.add('active');
+  document.getElementById('tab-' + tab)?.classList.add('active');
+}
+
+async function sendSlack() {
+  if (!activeCall) return;
+  try {
+    const r = await fetch(`${API}/api/calls/${activeCall.id}/send-slack`, { method: 'POST' });
+    const d = await r.json();
+    toast(r.ok ? '✓ Sent to Slack!' : d.detail || 'Slack send failed', r.ok ? 'success' : 'error');
+  } catch(e) { toast('Slack not configured', 'error'); }
+}
+
+async function reanalyze() {
+  if (!activeCall) return;
+  const r = await fetch(`${API}/api/calls/${activeCall.id}/reanalyze`, { method: 'POST' });
+  if (r.ok) { toast('Re-analysis queued', 'info'); closeModal(); setTimeout(loadCalls, 3000); }
+}
+
+// ── Upload ────────────────────────────────────────────────────────
+let selectedFile = null;
+let uploadMode = 'audio';
+
+function setUploadTab(mode, btn) {
+  uploadMode = mode;
+  document.querySelectorAll('.upload-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('audioUploadPanel').style.display   = mode === 'audio'      ? 'block' : 'none';
+  document.getElementById('transcriptPanel').style.display    = mode === 'transcript'  ? 'block' : 'none';
+}
+
+function setupDrop() {
+  const zone = document.getElementById('dropZone');
+  if (!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) { selectedFile = file; document.getElementById('dropText').textContent = `✓ ${file.name}`; }
+  });
+}
+
+function handleAudioSelect(e) {
+  selectedFile = e.target.files[0];
+  if (selectedFile) document.getElementById('dropText').textContent = `✓ ${selectedFile.name}`;
+}
+
+async function submitCall() {
+  const rep      = document.getElementById('fieldRep').value.trim();
+  const prospect = document.getElementById('fieldProspect').value.trim();
+  const date     = document.getElementById('fieldDate').value;
+  const durMin   = parseInt(document.getElementById('fieldDuration').value) || 0;
+
+  if (!rep) { toast('Sales rep name is required', 'error'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = '⏳ Uploading...';
+
+  try {
+    let r, msg;
+    if (uploadMode === 'audio') {
+      if (!selectedFile) { toast('Please select an audio file', 'error'); return; }
+      const fd = new FormData();
+      fd.append('file', selectedFile);
+      fd.append('rep_name', rep);
+      fd.append('prospect_name', prospect);
+      fd.append('call_date', date);
+      fd.append('notes', '');
+      r = await fetch(`${API}/api/calls/upload-audio`, { method: 'POST', body: fd });
+      msg = 'Audio uploaded — transcribing + analyzing in background';
+    } else {
+      const transcript = document.getElementById('transcriptText').value.trim();
+      if (!transcript) { toast('Please paste a transcript', 'error'); return; }
+      r = await fetch(`${API}/api/calls/submit-transcript`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rep_name: rep, transcript, prospect_name: prospect, call_date: date, duration_seconds: durMin * 60 })
+      });
+      msg = 'Transcript submitted — AI analysis running';
+    }
+    if (!r.ok) { const d = await r.json(); throw new Error(d.detail || 'Submission failed'); }
+    toast(msg, 'success');
+    resetUploadForm();
+    switchView('calls', null);
+    setTimeout(loadCalls, 2000);
+  } catch(e) {
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 Analyze Call';
+  }
+}
+
+function resetUploadForm() {
+  selectedFile = null;
+  document.getElementById('dropText').textContent = 'Drop audio file here or click to browse';
+  document.getElementById('audioFile').value = '';
+  document.getElementById('transcriptText').value = '';
+  document.getElementById('fieldRep').value = '';
+  document.getElementById('fieldProspect').value = '';
+  document.getElementById('fieldDuration').value = '';
+}
+
+// ── Demo Seed ─────────────────────────────────────────────────────
+async function seedDemo() {
+  try {
+    const r = await fetch(`${API}/api/demo/seed`, { method: 'POST' });
+    const d = await r.json();
+    if (r.ok) { toast(`✓ Loaded ${d.calls_created} demo calls across 5 reps`, 'success'); await loadAll(); }
+    else toast('Seed failed', 'error');
+  } catch(e) { toast('Could not connect to backend', 'error'); }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+const repColors = {};
+function getRepColor(name) {
+  if (!repColors[name]) {
+    const colors = ['#6366f1','#f97316','#22c55e','#3b82f6','#ec4899','#8b5cf6','#14b8a6','#f59e0b'];
+    repColors[name] = colors[Math.abs(name.split('').reduce((a,c) => a + c.charCodeAt(0), 0)) % colors.length];
+  }
+  return repColors[name];
+}
+
+function escHTML(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${{success:'✓',error:'✕',info:'ℹ'}[type]}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+</script>
+</body>
+</html>
